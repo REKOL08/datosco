@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datosco"
+version = "0.1.0"
+description = "Generador de datos de prueba realistas con formato colombiano: cédula, NIT con DV válido, DIVIPOLA, teléfonos y direcciones. Lee tu esquema SQL y respeta las FK."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "REKOL08" }]
+keywords = ["fake-data", "test-data", "colombia", "nit", "seed", "sql", "fixtures"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Database",
+  "Topic :: Software Development :: Testing",
+  "Environment :: Console",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+
+[project.scripts]
+datosco = "datosco.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/REKOL08/datosco"
+Issues = "https://github.com/REKOL08/datosco/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datosco"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
