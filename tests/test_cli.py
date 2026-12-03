@@ -17,6 +17,13 @@ def test_empresas_csv_y_sql(capsys):
     assert 'INSERT INTO "gente"' in capsys.readouterr().out
 
 
+def test_jsonl(capsys):
+    assert main(["empresas", "-n", "4", "-f", "jsonl", "-s", "2"]) == 0
+    lineas = capsys.readouterr().out.strip().splitlines()
+    assert len(lineas) == 4
+    assert all("nit" in json.loads(linea) for linea in lineas)
+
+
 def test_nit(capsys):
     assert main(["nit", "800197268"]) == 0
     assert "800.197.268-4" in capsys.readouterr().out

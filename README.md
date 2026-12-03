@@ -69,6 +69,7 @@ Cómo decide qué poner en cada columna:
 ```bash
 datosco personas -n 5 -s 1            # JSON
 datosco empresas -n 20 -f csv
+datosco personas -n 100000 -f jsonl > personas.jsonl   # un objeto por línea
 datosco personas -n 50 -f sql --tabla usuarios -d sqlite
 datosco nit 800197268                 # DV 4  ->  800.197.268-4
 datosco nit 900123456-1               # válido / inválido (código de salida 0/1)
