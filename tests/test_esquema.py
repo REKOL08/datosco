@@ -110,6 +110,32 @@ def test_sql_postgres_y_mysql():
     assert generar_filas(t, 3)["x"][2]["id"] == 3
 
 
+def test_check_in_y_enum_se_respetan():
+    sql = """
+    CREATE TABLE pedidos (
+        id INTEGER PRIMARY KEY,
+        estado VARCHAR(12) NOT NULL CHECK (estado IN ('nuevo', 'pagado', 'enviado')),
+        prioridad INTEGER CHECK (prioridad IN (1, 2, 3)),
+        canal ENUM('web','tienda','app') NOT NULL,
+        nota TEXT,
+        CONSTRAINT ck_nota CHECK (nota IN ('a''b', 'c'))
+    );
+    """
+    t = parse_esquema(sql)["pedidos"]
+    assert t.columna("estado").valores == ["nuevo", "pagado", "enviado"]
+    assert t.columna("canal").valores == ["web", "tienda", "app"]
+    assert t.columna("nota").valores == ["a'b", "c"]
+    filas = generar_filas({"pedidos": t}, 60, semilla=2)["pedidos"]
+    assert {f["estado"] for f in filas} <= {"nuevo", "pagado", "enviado"}
+    assert {f["prioridad"] for f in filas} <= {1, 2, 3}
+    assert {f["canal"] for f in filas} == {"web", "tienda", "app"}
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE pedidos (id INTEGER PRIMARY KEY, estado TEXT CHECK (estado IN ('nuevo','pagado','enviado')),"
+                 " prioridad INTEGER CHECK (prioridad IN (1,2,3)), canal TEXT, nota TEXT CHECK (nota IN ('a''b','c')))")
+    conn.executescript(a_sql({"pedidos": filas}, "sqlite"))  # la base valida los CHECK
+    assert conn.execute("SELECT count(*) FROM pedidos").fetchone()[0] == 60
+
+
 def test_fila_coherente():
     sql = ("CREATE TABLE p (id INTEGER PRIMARY KEY, nombres TEXT, apellidos TEXT, email TEXT, ciudad TEXT, "
            "departamento TEXT, telefono VARCHAR(10));")

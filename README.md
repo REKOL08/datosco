@@ -59,6 +59,7 @@ Cómo decide qué poner en cada columna:
   `barrio`, `ciudad`/`municipio`, `codigo_municipio`, `departamento`, `placa`, `precio`/`total`, `fecha`, `creado_en`...
 - **Filas coherentes**: las columnas de persona de una misma fila salen de la misma persona: el email coincide
   con el nombre y el teléfono fijo tiene el indicativo del departamento de la ciudad.
+- **Valores permitidos**: si la columna tiene `CHECK (col IN (...))` o es `ENUM(...)` de MySQL, solo usa esos valores.
 - **Por tipo** cuando el nombre no dice nada: enteros, `NUMERIC(p,s)` dentro de su precisión, booleanos, fechas,
   `UUID` y texto.
 - `--nulos 0.1` deja 10 % de `NULL` en columnas opcionales. `-s/--semilla` hace todo reproducible.
@@ -95,8 +96,8 @@ print(a_sql(generar_filas(tablas, {"clientes": 50, "pedidos": 200}, semilla=1)))
 - El catálogo geográfico es un **subconjunto** de DIVIPOLA (capitales y algunos municipios grandes). Para la lista
   oficial completa consulta DIVIPOLA en el sitio del DANE.
 - Los indicativos fijos siguen el plan de numeración nacional vigente desde 2021 (601–608).
-- El parser de `CREATE TABLE` cubre lo habitual (PostgreSQL, MySQL, SQLite); no evalúa `CHECK` ni tipos
-  personalizados.
+- El parser de `CREATE TABLE` cubre lo habitual (PostgreSQL, MySQL, SQLite); solo entiende `CHECK` de la forma
+  `col IN (...)` y no evalúa tipos personalizados.
 
 ## Desarrollo
 

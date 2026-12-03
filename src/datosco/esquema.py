@@ -36,6 +36,7 @@ class Columna:
     autoincremento: bool = False
     tiene_default: bool = False
     referencia: tuple[str, str] | None = None  # (tabla, columna)
+    valores: list[str] | None = None  # valores permitidos por CHECK ... IN (...) o ENUM(...)
 
     @property
     def tipo_base(self) -> str:
@@ -161,7 +162,18 @@ def _parse_columna(texto: str) -> Columna:
     )
     if rm := re.search(r"REFERENCES\s+(" + _QNAME + r")\s*(?:\(\s*(" + _IDENT + r")\s*\))?", resto, re.IGNORECASE):
         col.referencia = (_clean(rm.group(1)), _clean(rm.group(2)) if rm.group(2) else "")
+    if col.tipo_base == "ENUM":
+        col.valores = _literales(tipo[tipo.find("(") + 1: tipo.rfind(")")])
+    elif cm := re.search(r"CHECK\s*\(\s*(?:" + _IDENT + r"\s+)?IN\s*\(([^)]*)\)", resto, re.IGNORECASE):
+        col.valores = _literales(cm.group(1))
     return col
+
+
+def _literales(lista: str) -> list[str] | None:
+    """Convierte ``'a', 'b'`` (o números) en una lista de valores."""
+    valores = re.findall(r"'((?:[^']|'')*)'|(-?\d+(?:\.\d+)?)", lista)
+    out = [txt.replace("''", "'") if txt or not num else num for txt, num in valores]
+    return out or None
 
 
 def _aplicar_restriccion(tabla: Tabla, texto: str) -> None:
@@ -173,6 +185,10 @@ def _aplicar_restriccion(tabla: Tabla, texto: str) -> None:
             col.pk = True
             if len(cols) == 1 and col.tipo_base == "INTEGER":
                 col.autoincremento = True
+    elif sup.lstrip().startswith(("CHECK", "CONSTRAINT")) and "CHECK" in sup and " IN " in f" {sup} ":
+        cm = re.search(r"CHECK\s*\(\s*(" + _IDENT + r")\s+IN\s*\(([^)]*)\)", texto, re.IGNORECASE)
+        if cm:
+            tabla.columna(_clean(cm.group(1))).valores = _literales(cm.group(2))
     elif "FOREIGN KEY" in sup:
         rm = re.search(r"REFERENCES\s+(" + _QNAME + r")\s*(?:\(\s*(" + _IDENT + r")\s*\))?", texto, re.IGNORECASE)
         if rm and cols:
@@ -328,6 +344,11 @@ def generar_filas(tablas: dict[str, Tabla], filas: int | dict[str, int] = 10, se
 def _valor(g, tabla, col, i, resultado, usados, prob_nulos, filas_tabla, pks, contexto):
     if col.autoincremento:
         return i
+    if col.valores and not col.referencia:
+        valor = g.rng.choice(col.valores)
+        if col.tipo_base in ("INT", "INTEGER", "BIGINT", "SMALLINT") and valor.lstrip("-").isdigit():
+            return int(valor)
+        return valor
     if col.referencia:
         padre, col_padre = col.referencia
         if padre == tabla.nombre:  # auto-referencia: apunta a una fila anterior o queda nula
