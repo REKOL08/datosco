@@ -32,7 +32,8 @@ def _parser() -> argparse.ArgumentParser:
     for nombre, ayuda in (("personas", "Genera personas"), ("empresas", "Genera empresas con NIT válido")):
         sp = sub.add_parser(nombre, help=ayuda)
         sp.add_argument("-n", type=int, default=10, help="Cantidad de registros")
-        sp.add_argument("-f", "--formato", choices=["json", "csv", "sql"], default="json")
+        sp.add_argument("-f", "--formato", choices=["json", "jsonl", "csv", "sql"], default="json",
+                        help="jsonl: un objeto JSON por línea, ideal para streaming o para cargar en lotes")
         sp.add_argument("-s", "--semilla", type=int, help="Semilla para resultados reproducibles")
         sp.add_argument("--tabla", default=nombre, help="Nombre de tabla para el formato sql")
         sp.add_argument("-d", "--dialecto", choices=["postgres", "mysql", "sqlite"], default="postgres")
@@ -68,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
             filas = [fn() for _ in range(args.n)]
             if args.formato == "json":
                 print(a_json({args.tabla: filas}))
+            elif args.formato == "jsonl":
+                for fila in filas:
+                    sys.stdout.write(json.dumps(fila, ensure_ascii=False) + "\n")
             elif args.formato == "csv":
                 sys.stdout.write(a_csv(filas))
             else:
