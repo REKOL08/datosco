@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from . import __version__
+from .data import DEPARTAMENTOS
 from .documentos import digito_verificacion, formatear_nit, validar_nit
 from .esquema import a_csv, a_json, a_sql, escribir_csv, generar_filas, parse_esquema
 from .generador import Generador
@@ -46,6 +48,9 @@ def _parser() -> argparse.ArgumentParser:
     e.add_argument("--nulos", type=float, default=0.0, help="Probabilidad de NULL en columnas opcionales (0-1)")
     e.add_argument("-o", "--salida", type=Path, help="Archivo (sql/json) o carpeta (csv)")
 
+    dp = sub.add_parser("departamentos", help="Lista el catálogo DIVIPOLA incluido")
+    dp.add_argument("--json", action="store_true")
+
     n = sub.add_parser("nit", help="Calcula o valida el dígito de verificación de un NIT")
     n.add_argument("valor", help="NIT sin DV (calcula) o con DV como 800197268-4 (valida)")
     return p
@@ -67,6 +72,16 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.write(a_csv(filas))
             else:
                 sys.stdout.write(a_sql({args.tabla: filas}, args.dialecto))
+            return 0
+
+        if args.cmd == "departamentos":
+            if args.json:
+                print(json.dumps([{"codigo": c, "nombre": n, "indicativo": ind,
+                                   "municipios": [{"codigo": mc, "nombre": mn} for mc, mn in munis]}
+                                  for c, (n, ind, munis) in DEPARTAMENTOS.items()], ensure_ascii=False, indent=2))
+            else:
+                for c, (n, ind, munis) in DEPARTAMENTOS.items():
+                    print(f"{c}  {n:<30} {ind}  " + ", ".join(f"{mn} ({mc})" for mc, mn in munis))
             return 0
 
         if args.cmd == "nit":

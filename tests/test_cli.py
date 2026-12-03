@@ -47,3 +47,10 @@ def test_errores(tmp_path, capsys):
     assert main(["esquema", str(vacio)]) == 2
     assert main(["esquema", str(tmp_path / "no.sql")]) == 2
     assert main(["esquema", str(vacio), "-t", "malo"]) == 2
+
+
+def test_departamentos(capsys):
+    assert main(["departamentos"]) == 0
+    assert "Medellín (05001)" in capsys.readouterr().out
+    assert main(["departamentos", "--json"]) == 0
+    assert len(json.loads(capsys.readouterr().out)) == 33
