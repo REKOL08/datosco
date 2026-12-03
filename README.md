@@ -71,6 +71,7 @@ datosco empresas -n 20 -f csv
 datosco personas -n 50 -f sql --tabla usuarios -d sqlite
 datosco nit 800197268                 # DV 4  ->  800.197.268-4
 datosco nit 900123456-1               # válido / inválido (código de salida 0/1)
+datosco departamentos                 # catálogo DIVIPOLA incluido (--json)
 ```
 
 ### Como librería
